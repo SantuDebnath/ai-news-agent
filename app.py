@@ -2,6 +2,8 @@ import os
 import requests
 from dotenv import load_dotenv
 from google import genai
+import smtplib
+from email.message import EmailMessage
 
 load_dotenv()
 
@@ -62,7 +64,6 @@ result = client.models.generate_content(
     contents=prompt
 )
 
-# print(result.text)
 
 with open(
     "daily_report.md",
@@ -72,3 +73,24 @@ with open(
     f.write(result.text)
 
 print("Report saved!")
+
+report = result.text
+
+with open("daily_report.md", "w", encoding="utf-8") as f:
+    f.write(report)
+
+msg = EmailMessage()
+msg["Subject"] = "Daily AI Brief"
+msg["From"] = os.getenv("EMAIL_SENDER")
+msg["To"] = os.getenv("EMAIL_RECEIVER")
+
+msg.set_content(report)
+
+with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
+    smtp.login(
+        os.getenv("EMAIL_SENDER"),
+        os.getenv("EMAIL_PASSWORD")
+    )
+    smtp.send_message(msg)
+
+print("Email sent!")
